@@ -1,0 +1,442 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — CRM System{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1 fw-bold">
+            <i class="bi bi-speedometer2 me-2 text-primary"></i>
+            Dashboard
+        </h2>
+        <p class="text-muted mb-0">
+            Overview of your CRM performance
+        </p>
+    </div>
+    <a href="/leads/add/" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i> Add New Lead
+    </a>
+</div>
+
+<!-- KPI Cards Row -->
+<div class="row g-3 mb-4">
+
+    <!-- Total Leads -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <div class="text-muted small text-uppercase fw-medium mb-1">
+                            Total Leads
+                        </div>
+                        <div class="fs-2 fw-bold text-dark">
+                            {{ total_leads }}
+                        </div>
+                    </div>
+                    <div class="ms-3">
+                        <div class="bg-primary bg-opacity-10 rounded-3 p-3">
+                            <i class="bi bi-people-fill fs-3 text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Leads -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <div class="text-muted small text-uppercase fw-medium mb-1">
+                            New Leads
+                        </div>
+                        <div class="fs-2 fw-bold text-secondary">
+                            {{ new_leads }}
+                        </div>
+                    </div>
+                    <div class="ms-3">
+                        <div class="bg-secondary bg-opacity-10 rounded-3 p-3">
+                            <i class="bi bi-person-plus-fill fs-3 text-secondary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Converted Leads -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <div class="text-muted small text-uppercase fw-medium mb-1">
+                            Converted
+                        </div>
+                        <div class="fs-2 fw-bold text-success">
+                            {{ converted_leads }}
+                        </div>
+                    </div>
+                    <div class="ms-3">
+                        <div class="bg-success bg-opacity-10 rounded-3 p-3">
+                            <i class="bi bi-check-circle-fill fs-3 text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conversion Rate -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <div class="text-muted small text-uppercase fw-medium mb-1">
+                            Conversion Rate
+                        </div>
+                        <div class="fs-2 fw-bold text-warning">
+                            {{ conversion_rate }}%
+                        </div>
+                    </div>
+                    <div class="ms-3">
+                        <div class="bg-warning bg-opacity-10 rounded-3 p-3">
+                            <i class="bi bi-graph-up-arrow fs-3 text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+
+    <!-- Bar Chart — Leads by Status -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-bar-chart-fill me-2 text-primary"></i>
+                    Leads by Status
+                </h5>
+            </div>
+            <div class="card-body d-flex align-items-center
+                        justify-content-center">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doughnut Chart — Leads by Source -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-pie-chart-fill me-2 text-primary"></i>
+                    Leads by Source
+                </h5>
+            </div>
+            <div class="card-body d-flex align-items-center
+                        justify-content-center">
+                <canvas id="sourceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Pipeline Progress Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-funnel-fill me-2 text-primary"></i>
+                    Lead Pipeline Breakdown
+                </h5>
+            </div>
+            <div class="card-body">
+
+                <!-- New -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">New</span>
+                        <span class="small text-muted">
+                            {{ new_leads }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:10px;">
+                        <div class="progress-bar bg-secondary"
+                             style="width:{% if total_leads %}{% widthratio new_leads total_leads 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contacted -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">Contacted</span>
+                        <span class="small text-muted">
+                            {{ contacted_leads }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:10px;">
+                        <div class="progress-bar bg-info"
+                             style="width:{% if total_leads %}{% widthratio contacted_leads total_leads 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Qualified -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">Qualified</span>
+                        <span class="small text-muted">
+                            {{ qualified_leads }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:10px;">
+                        <div class="progress-bar bg-primary"
+                             style="width:{% if total_leads %}{% widthratio qualified_leads total_leads 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Converted -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">Converted</span>
+                        <span class="small text-muted">
+                            {{ converted_leads }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:10px;">
+                        <div class="progress-bar bg-success"
+                             style="width:{% if total_leads %}{% widthratio converted_leads total_leads 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lost -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">Lost</span>
+                        <span class="small text-muted">
+                            {{ lost_leads }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:10px;">
+                        <div class="progress-bar bg-danger"
+                             style="width:{% if total_leads %}{% widthratio lost_leads total_leads 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Leads -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white border-bottom py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-clock-history me-2 text-primary"></i>
+                Recent Leads
+            </h5>
+            <a href="/leads/" class="btn btn-sm btn-outline-primary">
+                View All
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if recent_leads %}
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name</th>
+                        <th>Company</th>
+                        <th>Status</th>
+                        <th>Source</th>
+                        <th>Assigned To</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lead in recent_leads %}
+                        <tr style="cursor:pointer"
+                            onclick="window.location='/leads/{{ lead.id }}/'">
+                            <td class="fw-medium">
+                                {{ lead.first_name }} {{ lead.last_name }}
+                            </td>
+                            <td>{{ lead.company|default:"—" }}</td>
+                            <td>
+                                {% if lead.status == 'new' %}
+                                    <span class="badge bg-secondary">New</span>
+                                {% elif lead.status == 'contacted' %}
+                                    <span class="badge bg-info">Contacted</span>
+                                {% elif lead.status == 'qualified' %}
+                                    <span class="badge bg-primary">Qualified</span>
+                                {% elif lead.status == 'converted' %}
+                                    <span class="badge bg-success">Converted</span>
+                                {% elif lead.status == 'lost' %}
+                                    <span class="badge bg-danger">Lost</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ lead.get_source_display }}</td>
+                            <td>
+                                {{ lead.assigned_to.username|default:"Unassigned" }}
+                            </td>
+                            <td class="text-muted small">
+                                {{ lead.created_at|date:"d M Y" }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-inbox display-4"></i>
+                <p class="mt-2">No leads yet. Add your first lead!</p>
+                <a href="/leads/add/" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i> Add Lead
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // ------------------------------------------------
+    // BAR CHART — Leads by Status
+    // ------------------------------------------------
+    // Django passes the data from Python as JSON.
+    // JavaScript reads it here and Chart.js draws it.
+    // ------------------------------------------------
+
+    var statusLabels = {{ status_chart_labels|safe }};
+    var statusData   = {{ status_chart_data|safe }};
+
+    var statusCanvas = document.getElementById('statusChart');
+
+    if (statusCanvas) {
+        new Chart(statusCanvas, {
+            type: 'bar',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    label: 'Number of Leads',
+                    data: statusData,
+                    backgroundColor: [
+                        '#6c757d',
+                        '#0dcaf0',
+                        '#0d6efd',
+                        '#198754',
+                        '#dc3545'
+                    ],
+                    borderRadius: 6,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return ' ' + context.parsed.y + ' leads';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ------------------------------------------------
+    // DOUGHNUT CHART — Leads by Source
+    // ------------------------------------------------
+
+    var sourceLabels = {{ source_chart_labels|safe }};
+    var sourceData   = {{ source_chart_data|safe }};
+
+    var sourceCanvas = document.getElementById('sourceChart');
+
+    if (sourceCanvas) {
+        new Chart(sourceCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: sourceLabels,
+                datasets: [{
+                    data: sourceData,
+                    backgroundColor: [
+                        '#0d6efd',
+                        '#198754',
+                        '#ffc107',
+                        '#dc3545',
+                        '#0dcaf0',
+                        '#6c757d'
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                var total = context.dataset.data.reduce(
+                                    function (a, b) { return a + b; }, 0
+                                );
+                                var percent = Math.round(
+                                    (context.parsed / total) * 100
+                                );
+                                return ' ' + context.parsed +
+                                       ' leads (' + percent + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+}); // end DOMContentLoaded
+</script>
+{% endblock %}

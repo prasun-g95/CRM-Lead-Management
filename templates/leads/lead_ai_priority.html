@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Priority — {{ lead.first_name }} {{ lead.last_name }}{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+
+        <!-- Back button and header -->
+        <div class="d-flex align-items-center mb-4">
+            <a href="/leads/{{ lead.id }}/"
+               class="btn btn-outline-secondary me-3">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div>
+                <h2 class="mb-0 fw-bold">
+                    <i class="bi bi-robot me-2 text-primary"></i>
+                    AI Priority Analysis
+                </h2>
+                <p class="text-muted mb-0">
+                    {{ lead.first_name }} {{ lead.last_name }}
+                    — {{ lead.company|default:"No company" }}
+                </p>
+            </div>
+        </div>
+
+        <!-- AI Result Card -->
+        {% if ai_result.success %}
+
+            <!-- Priority Badge -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body text-center py-5">
+
+                    <i class="bi bi-robot display-3 text-primary mb-3"></i>
+
+                    <p class="text-muted mb-2">AI Suggested Priority</p>
+
+                    {% if ai_result.priority == 'High' %}
+                        <span class="badge bg-danger fs-4 px-4 py-2">
+                            🔴 High Priority
+                        </span>
+                    {% elif ai_result.priority == 'Medium' %}
+                        <span class="badge bg-warning fs-4 px-4 py-2">
+                            🟡 Medium Priority
+                        </span>
+                    {% else %}
+                        <span class="badge bg-success fs-4 px-4 py-2">
+                            🟢 Low Priority
+                        </span>
+                    {% endif %}
+
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <p class="mb-1 text-muted small fw-medium">
+                            AI REASONING
+                        </p>
+                        <p class="mb-0 fs-6">
+                            {{ ai_result.reason }}
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Lead Details Used -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold text-muted">
+                        <i class="bi bi-info-circle me-2"></i>
+                        Information used for analysis
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <small class="text-muted">Status</small>
+                            <p class="mb-0 fw-medium">
+                                {{ lead.get_status_display }}
+                            </p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Source</small>
+                            <p class="mb-0 fw-medium">
+                                {{ lead.get_source_display }}
+                            </p>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <small class="text-muted">Notes</small>
+                            <p class="mb-0 fw-medium">
+                                {{ lead.notes|default:"No notes provided" }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        {% else %}
+            <!-- Error state -->
+            <div class="card shadow-sm border-0">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-exclamation-triangle display-3
+                               text-warning"></i>
+                    <h4 class="mt-3">AI Analysis Unavailable</h4>
+                    <p class="text-muted">
+                        Could not connect to the AI service right now.
+                        Please check your API key and try again.
+                    </p>
+                    <a href="/leads/{{ lead.id }}/"
+                       class="btn btn-outline-primary mt-2">
+                        Go Back to Lead
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Action Buttons -->
+        <div class="d-flex gap-2 mt-4">
+            <a href="/leads/{{ lead.id }}/edit/"
+               class="btn btn-primary">
+                <i class="bi bi-pencil me-1"></i> Edit This Lead
+            </a>
+            <a href="/leads/"
+               class="btn btn-outline-secondary">
+                Back to All Leads
+            </a>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

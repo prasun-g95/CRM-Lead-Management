@@ -1,0 +1,23 @@
+# Virtual environment
+venv/
+
+# Environment variables — API keys
+.env
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+media/
+
+# Mac files
+.DS_Store
+
+# VS Code
+.vscode/

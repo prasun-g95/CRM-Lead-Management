@@ -1,0 +1,517 @@
+{% extends 'base.html' %}
+
+{% block title %}Leads — CRM System{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1 fw-bold">
+            <i class="bi bi-people-fill me-2 text-primary"></i>
+            All Leads
+        </h2>
+    </div>
+    <div class="d-flex gap-2">
+        <a id="export-btn"
+           href="/leads/export/?search=&status=&source=&assigned="
+           class="btn btn-outline-success">
+            <i class="bi bi-download me-1"></i> Export CSV
+        </a>
+        <a href="/leads/add/" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i> Add New Lead
+        </a>
+    </div>
+</div>
+
+<!-- Search and Filter Bar -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body py-3">
+        <div class="row g-2 align-items-center">
+
+            <!-- Search Box -->
+            <div class="col-lg-4 col-md-12">
+                <div class="input-group">
+                    <span class="input-group-text bg-white">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input
+                        type="text"
+                        id="search-input"
+                        class="form-control border-start-0"
+                        placeholder="Search by name, email, company..."
+                        value="{{ search_query }}">
+                </div>
+            </div>
+
+            <!-- Status Filter -->
+            <div class="col-lg-2 col-md-4">
+                <select id="status-filter" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for value, label in status_choices %}
+                        <option value="{{ value }}"
+                            {% if status_filter == value %}
+                                selected
+                            {% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Source Filter -->
+            <div class="col-lg-2 col-md-4">
+                <select id="source-filter" class="form-select">
+                    <option value="">All Sources</option>
+                    {% for value, label in source_choices %}
+                        <option value="{{ value }}"
+                            {% if source_filter == value %}
+                                selected
+                            {% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Assigned Filter — Admin Only -->
+            {% if request.user.is_staff %}
+                <div class="col-lg-2 col-md-4">
+                    <select id="assigned-filter" class="form-select">
+                        <option value="">All Salespeople</option>
+                        <option value="unassigned"
+                            {% if assigned_filter == 'unassigned' %}
+                                selected
+                            {% endif %}>
+                            Unassigned
+                        </option>
+                        {% for u in all_users %}
+                            <option value="{{ u.id }}"
+                                {% if assigned_filter == u.id|stringformat:"s" %}
+                                    selected
+                                {% endif %}>
+                                {{ u.username }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endif %}
+
+            <!-- Clear Button -->
+            <div class="col-lg-2 col-md-4">
+                <button id="clear-btn"
+                        class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-x-circle me-1"></i> Clear
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Loading Spinner -->
+<div id="loading" class="text-center py-4 d-none">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted mt-2 small">Searching leads...</p>
+</div>
+
+<!-- Leads Table Container -->
+<div id="leads-container">
+    {% include 'leads/lead_table_partial.html' %}
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    Confirm Delete
+                </h5>
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="bi bi-person-x display-3 text-danger"></i>
+                <h5 class="mt-3" id="delete-lead-name"></h5>
+                <p class="text-muted">
+                    This action cannot be undone.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+                <button type="button"
+                        id="confirm-delete-btn"
+                        class="btn btn-danger">
+                    <i class="bi bi-trash me-1"></i> Yes, Delete
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Modal — Admin Only -->
+{% if request.user.is_staff %}
+<div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-person-check me-2"></i>
+                    Assign Lead
+                </h5>
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body py-4">
+                <p class="text-muted mb-3">
+                    Assigning: <strong id="assign-lead-name"></strong>
+                </p>
+                <label class="form-label fw-medium">
+                    Select Salesperson
+                </label>
+                <select id="assign-user-select" class="form-select">
+                    <option value="unassigned">Unassigned</option>
+                    {% for u in all_users %}
+                        <option value="{{ u.id }}">
+                            {{ u.username }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+                <button type="button"
+                        id="confirm-assign-btn"
+                        class="btn btn-primary">
+                    <i class="bi bi-person-check me-1"></i>
+                    Assign
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Toast Messages -->
+<div id="ajax-messages"
+     class="position-fixed bottom-0 end-0 p-3"
+     style="z-index:9999">
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+    // ─────────────────────────────────────
+    // VARIABLES
+    // ─────────────────────────────────────
+    let searchTimeout  = null;
+    let deleteLeadId   = null;
+    let assignLeadId   = null;
+    const isStaff      = {{ request.user.is_staff|yesno:"true,false" }};
+
+    const deleteModal  = new bootstrap.Modal(
+        document.getElementById('deleteModal')
+    );
+
+    {% if request.user.is_staff %}
+    const assignModal  = new bootstrap.Modal(
+        document.getElementById('assignModal')
+    );
+    {% endif %}
+
+    // ─────────────────────────────────────
+    // GET CURRENT FILTER VALUES
+    // ─────────────────────────────────────
+
+    function getFilters() {
+        return {
+            search:   document.getElementById('search-input').value.trim(),
+            status:   document.getElementById('status-filter').value,
+            source:   document.getElementById('source-filter').value,
+            assigned: isStaff
+                ? document.getElementById('assigned-filter').value
+                : '',
+        };
+    }
+
+    // ─────────────────────────────────────
+    // UPDATE EXPORT BUTTON URL
+    // ─────────────────────────────────────
+
+    function updateExportLink(filters) {
+        const btn = document.getElementById('export-btn');
+        btn.href = `/leads/export/?search=${filters.search}&status=${filters.status}&source=${filters.source}&assigned=${filters.assigned}`;
+    }
+
+    // ─────────────────────────────────────
+    // FETCH LEADS VIA AJAX
+    // ─────────────────────────────────────
+
+    function fetchLeads(page = 1) {
+        const filters = getFilters();
+        updateExportLink(filters);
+
+        const params = new URLSearchParams({
+            search:   filters.search,
+            status:   filters.status,
+            source:   filters.source,
+            assigned: filters.assigned,
+            page:     page,
+        });
+
+        document.getElementById('loading')
+                .classList.remove('d-none');
+        document.getElementById('leads-container')
+                .style.opacity = '0.4';
+
+        fetch(`/leads/?${params.toString()}`, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(r => r.text())
+        .then(html => {
+            document.getElementById('leads-container')
+                    .innerHTML = html;
+            document.getElementById('leads-container')
+                    .style.opacity = '1';
+            document.getElementById('loading')
+                    .classList.add('d-none');
+            attachDeleteListeners();
+            attachPaginationListeners();
+            attachAssignListeners();
+        })
+        .catch(err => {
+            console.error('Fetch error:', err);
+            document.getElementById('loading')
+                    .classList.add('d-none');
+            document.getElementById('leads-container')
+                    .style.opacity = '1';
+        });
+    }
+
+    // ─────────────────────────────────────
+    // FILTER EVENT LISTENERS
+    // ─────────────────────────────────────
+
+    document.getElementById('search-input')
+            .addEventListener('input', function () {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => fetchLeads(), 400);
+    });
+
+    document.getElementById('status-filter')
+            .addEventListener('change', () => fetchLeads());
+
+    document.getElementById('source-filter')
+            .addEventListener('change', () => fetchLeads());
+
+    if (isStaff) {
+        document.getElementById('assigned-filter')
+                .addEventListener('change', () => fetchLeads());
+    }
+
+    document.getElementById('clear-btn')
+            .addEventListener('click', function () {
+        document.getElementById('search-input').value   = '';
+        document.getElementById('status-filter').value  = '';
+        document.getElementById('source-filter').value  = '';
+        if (isStaff) {
+            document.getElementById('assigned-filter').value = '';
+        }
+        fetchLeads();
+    });
+
+    // ─────────────────────────────────────
+    // PAGINATION
+    // ─────────────────────────────────────
+
+    function attachPaginationListeners() {
+        document.querySelectorAll('.ajax-page')
+                .forEach(function (link) {
+            link.addEventListener('click', function (e) {
+                e.preventDefault();
+                const url  = new URL(this.href);
+                const page = url.searchParams.get('page');
+                fetchLeads(page);
+            });
+        });
+    }
+
+    // ─────────────────────────────────────
+    // DELETE
+    // ─────────────────────────────────────
+
+    function attachDeleteListeners() {
+        document.querySelectorAll('.delete-btn')
+                .forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                deleteLeadId = this.dataset.id;
+                document.getElementById('delete-lead-name')
+                        .textContent = `Delete "${this.dataset.name}"?`;
+                deleteModal.show();
+            });
+        });
+    }
+
+    document.getElementById('confirm-delete-btn')
+            .addEventListener('click', function () {
+        if (!deleteLeadId) return;
+        fetch(`/leads/${deleteLeadId}/delete-ajax/`, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': getCookie('csrftoken'),
+            }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                deleteModal.hide();
+                const row = document.getElementById(
+                    `lead-row-${deleteLeadId}`
+                );
+                if (row) {
+                    row.style.transition = 'opacity 0.3s';
+                    row.style.opacity    = '0';
+                    setTimeout(() => {
+                        row.remove();
+                        showToast(data.message, 'success');
+                    }, 300);
+                }
+                deleteLeadId = null;
+            }
+        })
+        .catch(err => {
+            console.error('Delete error:', err);
+            deleteModal.hide();
+        });
+    });
+
+    // ─────────────────────────────────────
+    // ASSIGN — ADMIN ONLY
+    // ─────────────────────────────────────
+
+    function attachAssignListeners() {
+        document.querySelectorAll('.assign-btn')
+                .forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                assignLeadId = this.dataset.id;
+                document.getElementById('assign-lead-name')
+                        .textContent = this.dataset.name;
+
+                // Pre-select current assigned user
+                const currentUserId = this.dataset.currentUser;
+                const select = document.getElementById(
+                    'assign-user-select'
+                );
+                if (select) {
+                    select.value = currentUserId || 'unassigned';
+                }
+
+                assignModal.show();
+            });
+        });
+    }
+
+    {% if request.user.is_staff %}
+    document.getElementById('confirm-assign-btn')
+            .addEventListener('click', function () {
+        if (!assignLeadId) return;
+
+        const userId = document.getElementById(
+            'assign-user-select'
+        ).value;
+
+        fetch(`/leads/${assignLeadId}/assign/`, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken':      getCookie('csrftoken'),
+                'Content-Type':     'application/json',
+            },
+            body: JSON.stringify({ user_id: userId })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                assignModal.hide();
+                showToast(data.message, 'success');
+
+                // Update the assigned cell in the table
+                const cell = document.getElementById(
+                    `assigned-cell-${assignLeadId}`
+                );
+                if (cell) {
+                    cell.textContent = data.assigned_name;
+                }
+                assignLeadId = null;
+            }
+        })
+        .catch(err => {
+            console.error('Assign error:', err);
+            assignModal.hide();
+        });
+    });
+    {% endif %}
+
+    // ─────────────────────────────────────
+    // TOAST MESSAGE
+    // ─────────────────────────────────────
+
+    function showToast(message, type) {
+        const container = document.getElementById('ajax-messages');
+        const toast     = document.createElement('div');
+        toast.className = `alert alert-${type} alert-dismissible shadow`;
+        toast.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        `;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
+    }
+
+    // ─────────────────────────────────────
+    // CSRF COOKIE
+    // ─────────────────────────────────────
+
+    function getCookie(name) {
+        let value = null;
+        if (document.cookie && document.cookie !== '') {
+            document.cookie.split(';').forEach(function (c) {
+                const trimmed = c.trim();
+                if (trimmed.startsWith(name + '=')) {
+                    value = decodeURIComponent(
+                        trimmed.substring(name.length + 1)
+                    );
+                }
+            });
+        }
+        return value;
+    }
+
+    // ─────────────────────────────────────
+    // INITIALISE
+    // ─────────────────────────────────────
+
+    attachDeleteListeners();
+    attachPaginationListeners();
+    attachAssignListeners();
+
+</script>
+{% endblock %}

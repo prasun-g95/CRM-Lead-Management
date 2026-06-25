@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile — CRM System{% endblock %}
+
+{% block content %}
+
+<div class="row g-4">
+
+    <!-- Left Column — User Info -->
+    <div class="col-lg-4">
+
+        <!-- Profile Card -->
+        <div class="card shadow-sm border-0 text-center">
+            <div class="card-body py-5">
+
+                <!-- Avatar circle -->
+                <div class="bg-primary bg-opacity-10 rounded-circle
+                            d-inline-flex align-items-center
+                            justify-content-center mb-3"
+                     style="width:90px; height:90px;">
+                    <i class="bi bi-person-fill text-primary"
+                       style="font-size:3rem;"></i>
+                </div>
+
+                <!-- Name -->
+                <h4 class="fw-bold mb-1">
+                    {% if user.first_name %}
+                        {{ user.first_name }} {{ user.last_name }}
+                    {% else %}
+                        {{ user.username }}
+                    {% endif %}
+                </h4>
+
+                <!-- Username -->
+                <p class="text-muted mb-3">@{{ user.username }}</p>
+
+                <!-- Role Badge -->
+                {% if user.is_staff %}
+                    <span class="badge bg-danger px-3 py-2 fs-6">
+                        <i class="bi bi-shield-fill me-1"></i>
+                        Administrator
+                    </span>
+                {% else %}
+                    <span class="badge bg-primary px-3 py-2 fs-6">
+                        <i class="bi bi-person-badge me-1"></i>
+                        Salesperson
+                    </span>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- Account Info Card -->
+        <div class="card shadow-sm border-0 mt-3">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold">
+                    <i class="bi bi-info-circle me-2 text-primary"></i>
+                    Account Information
+                </h6>
+            </div>
+            <div class="card-body">
+
+                <div class="mb-3">
+                    <small class="text-muted">Email</small>
+                    <p class="mb-0 fw-medium">
+                        {{ user.email|default:"Not set" }}
+                    </p>
+                </div>
+
+                <div class="mb-3">
+                    <small class="text-muted">Member Since</small>
+                    <p class="mb-0 fw-medium">
+                        {{ user.date_joined|date:"d M Y" }}
+                    </p>
+                </div>
+
+                <div>
+                    <small class="text-muted">Last Login</small>
+                    <p class="mb-0 fw-medium">
+                        {{ user.last_login|date:"d M Y, H:i" }}
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Right Column — Lead Stats -->
+    <div class="col-lg-8">
+
+        <!-- Personal Stats Row -->
+        <div class="row g-3 mb-4">
+
+            <!-- Total Assigned -->
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 text-center h-100">
+                    <div class="card-body py-4">
+                        <div class="fs-2 fw-bold text-primary">
+                            {{ total_assigned }}
+                        </div>
+                        <div class="small text-muted mt-1">
+                            Total Assigned
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Converted -->
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 text-center h-100">
+                    <div class="card-body py-4">
+                        <div class="fs-2 fw-bold text-success">
+                            {{ converted_count }}
+                        </div>
+                        <div class="small text-muted mt-1">
+                            Converted
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lost -->
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 text-center h-100">
+                    <div class="card-body py-4">
+                        <div class="fs-2 fw-bold text-danger">
+                            {{ lost_count }}
+                        </div>
+                        <div class="small text-muted mt-1">
+                            Lost
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personal Conversion Rate -->
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 text-center h-100">
+                    <div class="card-body py-4">
+                        <div class="fs-2 fw-bold text-warning">
+                            {{ personal_conversion }}%
+                        </div>
+                        <div class="small text-muted mt-1">
+                            Conversion Rate
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Pipeline Breakdown -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold">
+                    <i class="bi bi-funnel-fill me-2 text-primary"></i>
+                    My Lead Pipeline
+                </h6>
+            </div>
+            <div class="card-body">
+
+                <!-- New -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">New</span>
+                        <span class="small text-muted">
+                            {{ new_count }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:8px;">
+                        <div class="progress-bar bg-secondary"
+                             style="width:{% if total_assigned %}{% widthratio new_count total_assigned 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contacted -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">Contacted</span>
+                        <span class="small text-muted">
+                            {{ contacted_count }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:8px;">
+                        <div class="progress-bar bg-info"
+                             style="width:{% if total_assigned %}{% widthratio contacted_count total_assigned 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Qualified -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">Qualified</span>
+                        <span class="small text-muted">
+                            {{ qualified_count }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:8px;">
+                        <div class="progress-bar bg-primary"
+                             style="width:{% if total_assigned %}{% widthratio qualified_count total_assigned 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Converted -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">Converted</span>
+                        <span class="small text-muted">
+                            {{ converted_count }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:8px;">
+                        <div class="progress-bar bg-success"
+                             style="width:{% if total_assigned %}{% widthratio converted_count total_assigned 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lost -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small fw-medium">Lost</span>
+                        <span class="small text-muted">
+                            {{ lost_count }} leads
+                        </span>
+                    </div>
+                    <div class="progress" style="height:8px;">
+                        <div class="progress-bar bg-danger"
+                             style="width:{% if total_assigned %}{% widthratio lost_count total_assigned 100 %}{% else %}0{% endif %}%">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Recent Assigned Leads -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold">
+                    <i class="bi bi-clock-history me-2 text-primary"></i>
+                    My Recent Leads
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_my_leads %}
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Company</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for lead in recent_my_leads %}
+                                <tr style="cursor:pointer"
+                                    onclick="window.location=
+                                    '/leads/{{ lead.id }}/'">
+                                    <td class="fw-medium">
+                                        {{ lead.first_name }}
+                                        {{ lead.last_name }}
+                                    </td>
+                                    <td>
+                                        {{ lead.company|default:"—" }}
+                                    </td>
+                                    <td>
+                                        {% if lead.status == 'new' %}
+                                            <span class="badge bg-secondary">
+                                                New
+                                            </span>
+                                        {% elif lead.status == 'contacted' %}
+                                            <span class="badge bg-info">
+                                                Contacted
+                                            </span>
+                                        {% elif lead.status == 'qualified' %}
+                                            <span class="badge bg-primary">
+                                                Qualified
+                                            </span>
+                                        {% elif lead.status == 'converted' %}
+                                            <span class="badge bg-success">
+                                                Converted
+                                            </span>
+                                        {% elif lead.status == 'lost' %}
+                                            <span class="badge bg-danger">
+                                                Lost
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-muted small">
+                                        {{ lead.created_at|date:"d M Y" }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-inbox display-4"></i>
+                        <p class="mt-2 small">
+                            No leads assigned to you yet.
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

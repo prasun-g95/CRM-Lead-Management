@@ -1,0 +1,229 @@
+{% if leads %}
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Company</th>
+                        <th>Status</th>
+                        <th>Source</th>
+                        <th>Assigned To</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lead in leads %}
+                        <tr id="lead-row-{{ lead.id }}">
+
+                            <!-- Name -->
+                            <td class="fw-medium">
+                                {{ lead.first_name }} {{ lead.last_name }}
+                            </td>
+
+                            <!-- Email -->
+                            <td>
+                                <a href="mailto:{{ lead.email }}"
+                                   class="text-decoration-none text-dark">
+                                    {{ lead.email }}
+                                </a>
+                            </td>
+
+                            <!-- Company -->
+                            <td>{{ lead.company|default:"—" }}</td>
+
+                            <!-- Status Badge -->
+                            <td>
+                                {% if lead.status == 'new' %}
+                                    <span class="badge bg-secondary">
+                                        New
+                                    </span>
+                                {% elif lead.status == 'contacted' %}
+                                    <span class="badge bg-info">
+                                        Contacted
+                                    </span>
+                                {% elif lead.status == 'qualified' %}
+                                    <span class="badge bg-primary">
+                                        Qualified
+                                    </span>
+                                {% elif lead.status == 'converted' %}
+                                    <span class="badge bg-success">
+                                        Converted
+                                    </span>
+                                {% elif lead.status == 'lost' %}
+                                    <span class="badge bg-danger">
+                                        Lost
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Source -->
+                            <td>{{ lead.get_source_display }}</td>
+
+                            <!-- Assigned To -->
+                            <!-- id="assigned-cell-{{ lead.id }}" allows
+                                 JavaScript to update this cell after
+                                 quick assign without page reload -->
+                            <td id="assigned-cell-{{ lead.id }}">
+                                {% if lead.assigned_to %}
+                                    <span class="badge bg-light
+                                                 text-dark border">
+                                        <i class="bi bi-person me-1"></i>
+                                        {{ lead.assigned_to.username }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted small">
+                                        Unassigned
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Created Date -->
+                            <td class="text-muted small">
+                                {{ lead.created_at|date:"d M Y" }}
+                            </td>
+
+                            <!-- Action Buttons -->
+                            <td>
+                                <!-- View -->
+                                <a href="/leads/{{ lead.id }}/"
+                                   class="btn btn-sm btn-outline-primary me-1"
+                                   title="View Lead">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
+                                <!-- Edit -->
+                                <a href="/leads/{{ lead.id }}/edit/"
+                                   class="btn btn-sm btn-outline-secondary me-1"
+                                   title="Edit Lead">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+
+                                <!-- Assign and Delete — Admin Only -->
+                                {% if request.user.is_staff %}
+
+                                    <!-- Quick Assign Button -->
+                                    <button
+                                        class="btn btn-sm btn-outline-info me-1 assign-btn"
+                                        data-id="{{ lead.id }}"
+                                        data-name="{{ lead.first_name }} {{ lead.last_name }}"
+                                        data-current-user="{{ lead.assigned_to.id|default:'' }}"
+                                        title="Assign Lead">
+                                        <i class="bi bi-person-check"></i>
+                                    </button>
+
+                                    <!-- Delete Button -->
+                                    <button
+                                        class="btn btn-sm btn-outline-danger delete-btn"
+                                        data-id="{{ lead.id }}"
+                                        data-name="{{ lead.first_name }} {{ lead.last_name }}"
+                                        title="Delete Lead">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+
+                                {% endif %}
+                            </td>
+
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Result Count -->
+    <div class="mt-2 text-muted small">
+        Showing <strong>{{ leads|length }}</strong>
+        of <strong>{{ total_leads }}</strong> leads
+    </div>
+
+    <!-- Pagination -->
+    {% if leads.has_other_pages %}
+    <nav class="mt-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="text-muted small">
+                Page {{ leads.number }}
+                of {{ leads.paginator.num_pages }}
+            </div>
+            <ul class="pagination mb-0">
+
+                <!-- Previous -->
+                {% if leads.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link ajax-page"
+                           href="?page={{ leads.previous_page_number }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            <i class="bi bi-chevron-left"></i>
+                        </span>
+                    </li>
+                {% endif %}
+
+                <!-- Page Numbers -->
+                {% for num in leads.paginator.page_range %}
+                    {% if leads.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                    {% elif num > leads.number|add:'-3' and num < leads.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link ajax-page"
+                               href="?page={{ num }}">
+                                {{ num }}
+                            </a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                <!-- Next -->
+                {% if leads.has_next %}
+                    <li class="page-item">
+                        <a class="page-link ajax-page"
+                           href="?page={{ leads.next_page_number }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            <i class="bi bi-chevron-right"></i>
+                        </span>
+                    </li>
+                {% endif %}
+
+            </ul>
+        </div>
+    </nav>
+    {% endif %}
+
+{% else %}
+
+    <!-- Empty State -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-search display-1 text-muted"></i>
+            <h4 class="mt-3 text-muted">No leads found</h4>
+            <p class="text-muted">
+                {% if search_query or status_filter or source_filter or assigned_filter %}
+                    Try adjusting your search or filter criteria.
+                {% else %}
+                    No leads in the system yet.
+                {% endif %}
+            </p>
+            {% if not search_query and not status_filter and not source_filter and not assigned_filter %}
+                <a href="/leads/add/" class="btn btn-primary mt-2">
+                    <i class="bi bi-plus-circle me-1"></i>
+                    Add First Lead
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+{% endif %}

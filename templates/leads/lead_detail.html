@@ -1,0 +1,383 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ lead.first_name }} {{ lead.last_name }} — CRM System{% endblock %}
+
+{% block content %}
+
+<div class="row g-4">
+
+    <!-- LEFT COLUMN -->
+    <div class="col-lg-8">
+
+        <!-- Header -->
+        <div class="d-flex align-items-center mb-4">
+            <a href="/leads/" class="btn btn-outline-secondary me-3">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div class="flex-grow-1">
+                <h2 class="mb-0 fw-bold">
+                    {{ lead.first_name }} {{ lead.last_name }}
+                </h2>
+                <p class="text-muted mb-0">
+                    {{ lead.company|default:"No company" }}
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/leads/{{ lead.id }}/ai-priority/"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-robot me-1"></i>AI Priority
+                </a>
+                <a href="/leads/{{ lead.id }}/edit/"
+                   class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-pencil me-1"></i>Edit
+                </a>
+                {% if request.user.is_staff %}
+                    <a href="/leads/{{ lead.id }}/delete/"
+                       class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-trash me-1"></i>Delete
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Lead Information Card -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-info-circle me-2 text-primary"></i>
+                    Lead Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <small class="text-muted">Email</small>
+                        <p class="fw-medium mb-0">
+                            <a href="mailto:{{ lead.email }}">
+                                {{ lead.email }}
+                            </a>
+                        </p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted">Phone</small>
+                        <p class="fw-medium mb-0">
+                            {{ lead.phone|default:"Not provided" }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted">Status</small>
+                        <p class="mb-0">
+                            {% if lead.status == 'new' %}
+                                <span class="badge bg-secondary fs-6">New</span>
+                            {% elif lead.status == 'contacted' %}
+                                <span class="badge bg-info fs-6">Contacted</span>
+                            {% elif lead.status == 'qualified' %}
+                                <span class="badge bg-primary fs-6">Qualified</span>
+                            {% elif lead.status == 'converted' %}
+                                <span class="badge bg-success fs-6">Converted</span>
+                            {% elif lead.status == 'lost' %}
+                                <span class="badge bg-danger fs-6">Lost</span>
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted">Source</small>
+                        <p class="fw-medium mb-0">
+                            {{ lead.get_source_display }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted">Assigned To</small>
+                        <p class="fw-medium mb-0">
+                            {{ lead.assigned_to.username|default:"Unassigned" }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted">Created</small>
+                        <p class="fw-medium mb-0">
+                            {{ lead.created_at|date:"d M Y, H:i" }}
+                        </p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted">Last Updated</small>
+                        <p class="fw-medium mb-0">
+                            {{ lead.updated_at|date:"d M Y, H:i" }}
+                        </p>
+                    </div>
+
+                    {% if lead.notes %}
+                        <div class="col-12">
+                            <small class="text-muted">Notes</small>
+                            <p class="fw-medium mb-0">{{ lead.notes }}</p>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Activity Form -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-plus-circle me-2 text-primary"></i>
+                    Add Activity
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">
+                                Activity Type
+                            </label>
+                            {{ activity_form.activity_type }}
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-medium">
+                                Description
+                            </label>
+                            {{ activity_form.description }}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-3">
+                        <i class="bi bi-plus-circle me-1"></i>
+                        Add Activity
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Activity Timeline -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-clock-history me-2 text-primary"></i>
+                    Activity Timeline
+                    <span class="badge bg-primary ms-2">
+                        {{ activities|length }}
+                    </span>
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if activities %}
+                    {% for activity in activities %}
+                        <div class="d-flex gap-3 mb-4">
+
+                            <!-- Icon -->
+                            <div class="flex-shrink-0">
+                                <div class="rounded-circle d-flex
+                                            align-items-center
+                                            justify-content-center
+                                            bg-primary bg-opacity-10"
+                                     style="width:40px;height:40px;">
+                                    {% if activity.activity_type == 'call' %}
+                                        <i class="bi bi-telephone-fill text-primary"></i>
+                                    {% elif activity.activity_type == 'email' %}
+                                        <i class="bi bi-envelope-fill text-primary"></i>
+                                    {% elif activity.activity_type == 'meeting' %}
+                                        <i class="bi bi-calendar-check-fill text-primary"></i>
+                                    {% elif activity.activity_type == 'status' %}
+                                        <i class="bi bi-arrow-repeat text-primary"></i>
+                                    {% elif activity.activity_type == 'follow_up' %}
+                                        <i class="bi bi-bell-fill text-primary"></i>
+                                    {% else %}
+                                        <i class="bi bi-chat-left-text-fill text-primary"></i>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Content -->
+                            <div class="flex-grow-1 border-bottom pb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span class="fw-medium">
+                                        {{ activity.get_activity_type_display }}
+                                    </span>
+                                    <small class="text-muted">
+                                        {{ activity.created_at|date:"d M Y, H:i" }}
+                                    </small>
+                                </div>
+                                <p class="mb-1 text-muted small">
+                                    by {{ activity.created_by.username|default:"Unknown" }}
+                                </p>
+                                <p class="mb-0">{{ activity.description }}</p>
+                            </div>
+
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-clock-history display-4"></i>
+                        <p class="mt-2">
+                            No activities yet. Add the first one above.
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Status History -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-arrow-repeat me-2 text-primary"></i>
+                    Status History
+                    <span class="badge bg-primary ms-2">
+                        {{ status_history|length }}
+                    </span>
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if status_history %}
+                    {% for history in status_history %}
+                        <div class="d-flex align-items-center gap-3
+                                    mb-3 pb-3 border-bottom">
+
+                            <!-- Arrow icon -->
+                            <div class="bg-light rounded-circle d-flex
+                                        align-items-center
+                                        justify-content-center flex-shrink-0"
+                                 style="width:36px;height:36px;">
+                                <i class="bi bi-arrow-right text-primary"></i>
+                            </div>
+
+                            <!-- Change details -->
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center
+                                            gap-2 mb-1">
+
+                                    <!-- Old status -->
+                                    {% if history.old_status == 'new' %}
+                                        <span class="badge bg-secondary">New</span>
+                                    {% elif history.old_status == 'contacted' %}
+                                        <span class="badge bg-info">Contacted</span>
+                                    {% elif history.old_status == 'qualified' %}
+                                        <span class="badge bg-primary">Qualified</span>
+                                    {% elif history.old_status == 'converted' %}
+                                        <span class="badge bg-success">Converted</span>
+                                    {% elif history.old_status == 'lost' %}
+                                        <span class="badge bg-danger">Lost</span>
+                                    {% endif %}
+
+                                    <i class="bi bi-arrow-right text-muted"></i>
+
+                                    <!-- New status -->
+                                    {% if history.new_status == 'new' %}
+                                        <span class="badge bg-secondary">New</span>
+                                    {% elif history.new_status == 'contacted' %}
+                                        <span class="badge bg-info">Contacted</span>
+                                    {% elif history.new_status == 'qualified' %}
+                                        <span class="badge bg-primary">Qualified</span>
+                                    {% elif history.new_status == 'converted' %}
+                                        <span class="badge bg-success">Converted</span>
+                                    {% elif history.new_status == 'lost' %}
+                                        <span class="badge bg-danger">Lost</span>
+                                    {% endif %}
+
+                                </div>
+                                <small class="text-muted">
+                                    Changed by
+                                    <strong>
+                                        {{ history.changed_by.username|default:"Unknown" }}
+                                    </strong>
+                                    on {{ history.changed_at|date:"d M Y, H:i" }}
+                                </small>
+                            </div>
+
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-arrow-repeat display-4"></i>
+                        <p class="mt-2 small">
+                            No status changes yet. Edit the lead and
+                            change its status to see history here.
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN — Quick Actions -->
+    <div class="col-lg-4">
+
+        <!-- Quick Actions Card -->
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold">
+                    <i class="bi bi-lightning-fill me-2 text-warning"></i>
+                    Quick Actions
+                </h6>
+            </div>
+            <div class="card-body d-grid gap-2">
+
+                <a href="/leads/{{ lead.id }}/email/"
+                    class="btn btn-outline-info">
+                        <i class="bi bi-envelope me-2"></i>Send Email
+                </a>
+                <a href="/leads/{{ lead.id }}/edit/"
+                   class="btn btn-outline-primary">
+                    <i class="bi bi-pencil me-2"></i>Edit Lead
+                </a>
+                <a href="/leads/{{ lead.id }}/ai-priority/"
+                   class="btn btn-outline-success">
+                    <i class="bi bi-robot me-2"></i>AI Priority Check
+                </a>
+                <a href="mailto:{{ lead.email }}"
+                   class="btn btn-outline-info">
+                    <i class="bi bi-envelope me-2"></i>Send Email
+                </a>
+                {% if lead.phone %}
+                    <a href="tel:{{ lead.phone }}"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-telephone me-2"></i>Call Lead
+                    </a>
+                {% endif %}
+                {% if request.user.is_staff %}
+                    <a href="/leads/{{ lead.id }}/delete/"
+                       class="btn btn-outline-danger">
+                        <i class="bi bi-trash me-2"></i>Delete Lead
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Activity Count Card -->
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-body text-center py-4">
+                <div class="fs-1 fw-bold text-primary">
+                    {{ activities|length }}
+                </div>
+                <div class="text-muted small">
+                    Total Activities Logged
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Changes Count Card -->
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center py-4">
+                <div class="fs-1 fw-bold text-warning">
+                    {{ status_history|length }}
+                </div>
+                <div class="text-muted small">
+                    Status Changes Recorded
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

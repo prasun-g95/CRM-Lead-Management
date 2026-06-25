@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Email {{ lead.first_name }} {{ lead.last_name }} — CRM{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+
+        <!-- Header -->
+        <div class="d-flex align-items-center mb-4">
+            <a href="/leads/{{ lead.id }}/"
+               class="btn btn-outline-secondary me-3">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div>
+                <h2 class="mb-0 fw-bold">
+                    <i class="bi bi-envelope me-2 text-primary"></i>
+                    Send Email
+                </h2>
+                <p class="text-muted mb-0">
+                    To: {{ lead.first_name }} {{ lead.last_name }}
+                    —
+                    <a href="mailto:{{ lead.email }}">
+                        {{ lead.email }}
+                    </a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Email Form Card -->
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <!-- To field — read only -->
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">To</label>
+                        <input
+                            type="text"
+                            class="form-control bg-light"
+                            value="{{ lead.first_name }} {{ lead.last_name }} <{{ lead.email }}>"
+                            readonly>
+                    </div>
+
+                    <!-- From field — read only -->
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">From</label>
+                        <input
+                            type="text"
+                            class="form-control bg-light"
+                            value="{{ request.user.email|default:'CRM System <noreply@crmsystem.com>' }}"
+                            readonly>
+                    </div>
+
+                    <!-- Subject -->
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">
+                            Subject <span class="text-danger">*</span>
+                        </label>
+                        {{ form.subject }}
+                        {% if form.subject.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ form.subject.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Message -->
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">
+                            Message <span class="text-danger">*</span>
+                        </label>
+                        {{ form.message }}
+                        {% if form.message.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ form.message.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Note about console backend -->
+                    <div class="alert alert-info py-2 small mb-4">
+                        <i class="bi bi-info-circle me-1"></i>
+                        <strong>Development mode:</strong>
+                        Email will appear in your Terminal console
+                        instead of being sent. This is normal during
+                        development.
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="d-flex gap-2">
+                        <button type="submit"
+                                class="btn btn-primary px-4">
+                            <i class="bi bi-send me-1"></i>
+                            Send Email
+                        </button>
+                        <a href="/leads/{{ lead.id }}/"
+                           class="btn btn-outline-secondary px-4">
+                            Cancel
+                        </a>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- Lead Info Summary -->
+        <div class="card shadow-sm border-0 mt-3">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">
+                    <i class="bi bi-person me-2 text-primary"></i>
+                    Lead Summary
+                </h6>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <small class="text-muted">Company</small>
+                        <p class="mb-0 fw-medium small">
+                            {{ lead.company|default:"Not provided" }}
+                        </p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">Status</small>
+                        <p class="mb-0">
+                            {% if lead.status == 'new' %}
+                                <span class="badge bg-secondary">New</span>
+                            {% elif lead.status == 'contacted' %}
+                                <span class="badge bg-info">Contacted</span>
+                            {% elif lead.status == 'qualified' %}
+                                <span class="badge bg-primary">Qualified</span>
+                            {% elif lead.status == 'converted' %}
+                                <span class="badge bg-success">Converted</span>
+                            {% elif lead.status == 'lost' %}
+                                <span class="badge bg-danger">Lost</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">Phone</small>
+                        <p class="mb-0 fw-medium small">
+                            {{ lead.phone|default:"Not provided" }}
+                        </p>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">Source</small>
+                        <p class="mb-0 fw-medium small">
+                            {{ lead.get_source_display }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

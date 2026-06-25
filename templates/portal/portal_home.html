@@ -1,0 +1,333 @@
+{% extends 'base.html' %}
+
+{% block title %}My Enquiry — CRM Portal{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+
+        <!-- Welcome Header -->
+        <div class="text-center mb-4">
+            <div class="bg-primary bg-opacity-10 rounded-circle
+                        d-inline-flex align-items-center
+                        justify-content-center mb-3"
+                 style="width:80px;height:80px;">
+                <i class="bi bi-person-fill fs-1 text-primary"></i>
+            </div>
+            <h3 class="fw-bold mb-1">
+                Welcome, {{ lead.first_name }}! 👋
+            </h3>
+            <p class="text-muted">
+                Here is the current status of your enquiry.
+            </p>
+        </div>
+
+        <!-- Status Card -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-clipboard-check me-2 text-primary"></i>
+                    Your Enquiry Status
+                </h5>
+            </div>
+            <div class="card-body">
+
+                <!-- Status Badge — Large and Clear -->
+                <div class="text-center py-3 mb-4">
+                    <p class="text-muted small mb-2">
+                        Current Status
+                    </p>
+                    {% if lead.status == 'new' %}
+                        <span class="badge bg-secondary fs-5 px-4 py-2">
+                            📋 New — We have received your enquiry
+                        </span>
+                    {% elif lead.status == 'contacted' %}
+                        <span class="badge bg-info fs-5 px-4 py-2">
+                            📞 Contacted — Our team has reached out
+                        </span>
+                    {% elif lead.status == 'qualified' %}
+                        <span class="badge bg-primary fs-5 px-4 py-2">
+                            ✅ Qualified — You are a great fit
+                        </span>
+                    {% elif lead.status == 'converted' %}
+                        <span class="badge bg-success fs-5 px-4 py-2">
+                            🎉 Converted — Welcome aboard!
+                        </span>
+                    {% elif lead.status == 'lost' %}
+                        <span class="badge bg-danger fs-5 px-4 py-2">
+                            ❌ Closed — Enquiry closed
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Details Grid -->
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <div class="bg-light rounded p-3">
+                            <small class="text-muted d-block mb-1">
+                                Full Name
+                            </small>
+                            <span class="fw-medium">
+                                {{ lead.first_name }} {{ lead.last_name }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light rounded p-3">
+                            <small class="text-muted d-block mb-1">
+                                Company
+                            </small>
+                            <span class="fw-medium">
+                                {{ lead.company|default:"Not provided" }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light rounded p-3">
+                            <small class="text-muted d-block mb-1">
+                                Email
+                            </small>
+                            <span class="fw-medium">
+                                {{ lead.email }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light rounded p-3">
+                            <small class="text-muted d-block mb-1">
+                                Phone
+                            </small>
+                            <span class="fw-medium">
+                                {{ lead.phone|default:"Not provided" }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light rounded p-3">
+                            <small class="text-muted d-block mb-1">
+                                Enquiry Source
+                            </small>
+                            <span class="fw-medium">
+                                {{ lead.get_source_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light rounded p-3">
+                            <small class="text-muted d-block mb-1">
+                                Account Manager
+                            </small>
+                            <span class="fw-medium">
+                                {{ lead.assigned_to.username|default:"Being assigned" }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light rounded p-3">
+                            <small class="text-muted d-block mb-1">
+                                Enquiry Submitted
+                            </small>
+                            <span class="fw-medium">
+                                {{ lead.created_at|date:"d M Y" }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="bg-light rounded p-3">
+                            <small class="text-muted d-block mb-1">
+                                Last Updated
+                            </small>
+                            <span class="fw-medium">
+                                {{ lead.updated_at|date:"d M Y" }}
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Notes from Team -->
+                {% if lead.notes %}
+                <div class="mt-3">
+                    <div class="bg-light rounded p-3">
+                        <small class="text-muted d-block mb-1">
+                            Notes from our team
+                        </small>
+                        <span class="fw-medium">
+                            {{ lead.notes }}
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- Status Timeline -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-signpost-2 me-2 text-primary"></i>
+                    Enquiry Journey
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between
+                            align-items-center flex-wrap gap-2">
+
+                    {% with statuses="new,contacted,qualified,converted" %}
+
+                    <!-- New -->
+                    <div class="text-center">
+                        <div class="rounded-circle d-flex align-items-center
+                                    justify-content-center mx-auto mb-1
+                                    {% if lead.status == 'new' or lead.status == 'contacted' or lead.status == 'qualified' or lead.status == 'converted' %}
+                                        bg-primary
+                                    {% else %}
+                                        bg-light border
+                                    {% endif %}"
+                             style="width:40px;height:40px;">
+                            <i class="bi bi-1-circle-fill
+                                      {% if lead.status == 'new' or lead.status == 'contacted' or lead.status == 'qualified' or lead.status == 'converted' %}
+                                          text-white
+                                      {% else %}
+                                          text-muted
+                                      {% endif %}">
+                            </i>
+                        </div>
+                        <small class="text-muted">Received</small>
+                    </div>
+
+                    <div class="flex-grow-1 border-top border-2 mx-2
+                                {% if lead.status == 'contacted' or lead.status == 'qualified' or lead.status == 'converted' %}
+                                    border-primary
+                                {% else %}
+                                    border-light
+                                {% endif %}"
+                         style="margin-bottom:20px;">
+                    </div>
+
+                    <!-- Contacted -->
+                    <div class="text-center">
+                        <div class="rounded-circle d-flex align-items-center
+                                    justify-content-center mx-auto mb-1
+                                    {% if lead.status == 'contacted' or lead.status == 'qualified' or lead.status == 'converted' %}
+                                        bg-primary
+                                    {% else %}
+                                        bg-light border
+                                    {% endif %}"
+                             style="width:40px;height:40px;">
+                            <i class="bi bi-2-circle-fill
+                                      {% if lead.status == 'contacted' or lead.status == 'qualified' or lead.status == 'converted' %}
+                                          text-white
+                                      {% else %}
+                                          text-muted
+                                      {% endif %}">
+                            </i>
+                        </div>
+                        <small class="text-muted">Contacted</small>
+                    </div>
+
+                    <div class="flex-grow-1 border-top border-2 mx-2
+                                {% if lead.status == 'qualified' or lead.status == 'converted' %}
+                                    border-primary
+                                {% else %}
+                                    border-light
+                                {% endif %}"
+                         style="margin-bottom:20px;">
+                    </div>
+
+                    <!-- Qualified -->
+                    <div class="text-center">
+                        <div class="rounded-circle d-flex align-items-center
+                                    justify-content-center mx-auto mb-1
+                                    {% if lead.status == 'qualified' or lead.status == 'converted' %}
+                                        bg-primary
+                                    {% else %}
+                                        bg-light border
+                                    {% endif %}"
+                             style="width:40px;height:40px;">
+                            <i class="bi bi-3-circle-fill
+                                      {% if lead.status == 'qualified' or lead.status == 'converted' %}
+                                          text-white
+                                      {% else %}
+                                          text-muted
+                                      {% endif %}">
+                            </i>
+                        </div>
+                        <small class="text-muted">Qualified</small>
+                    </div>
+
+                    <div class="flex-grow-1 border-top border-2 mx-2
+                                {% if lead.status == 'converted' %}
+                                    border-primary
+                                {% else %}
+                                    border-light
+                                {% endif %}"
+                         style="margin-bottom:20px;">
+                    </div>
+
+                    <!-- Converted -->
+                    <div class="text-center">
+                        <div class="rounded-circle d-flex align-items-center
+                                    justify-content-center mx-auto mb-1
+                                    {% if lead.status == 'converted' %}
+                                        bg-success
+                                    {% else %}
+                                        bg-light border
+                                    {% endif %}"
+                             style="width:40px;height:40px;">
+                            <i class="bi bi-check-circle-fill
+                                      {% if lead.status == 'converted' %}
+                                          text-white
+                                      {% else %}
+                                          text-muted
+                                      {% endif %}">
+                            </i>
+                        </div>
+                        <small class="text-muted">Converted</small>
+                    </div>
+
+                    {% endwith %}
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact Card -->
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-headset fs-1 text-primary mb-2"></i>
+                <h6 class="fw-bold">Need Help?</h6>
+                <p class="text-muted small mb-3">
+                    If you have any questions about your enquiry,
+                    please contact your account manager directly.
+                </p>
+                {% if lead.assigned_to and lead.assigned_to.email %}
+                    <a href="mailto:{{ lead.assigned_to.email }}"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-envelope me-1"></i>
+                        Contact Account Manager
+                    </a>
+                {% else %}
+                    <a href="mailto:support@crmsystem.com"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-envelope me-1"></i>
+                        Contact Support
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
